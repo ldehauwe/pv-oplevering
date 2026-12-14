@@ -24,6 +24,11 @@ section h2{font-size:18px;margin:0 0 12px;color:var(--blauw)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 label{display:block;font-size:14px;color:#4a5563;margin-bottom:4px}
 input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--rand);border-radius:10px;background:#fff;color:inherit}
+input,select{height:46px;line-height:1.3}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
+input[type=checkbox]{height:auto}
+input[type=file]{height:auto}
 textarea{min-height:70px;resize:vertical}
 input:disabled,select:disabled,textarea:disabled{background:#f1f3f6;color:#555}
 button{font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--rand);background:#fff;color:var(--blauw);cursor:pointer;touch-action:manipulation}
@@ -58,6 +63,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 </head>
 <body>
 <header>
+  <img id="hdrLogo" alt="" style="height:32px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px;display:none">
   <h1 id="titel">PV Oplevering</h1>
   <button id="btnDossiers">Dossiers</button>
   <button id="btnInstellingen">Instellingen</button>
@@ -569,7 +575,7 @@ $("#iAnnuleer").onclick = () => $("#dlgInst").close();
 $("#iBewaar").onclick = () => {
   bewaarInst({ firma: $("#iFirma").value, vertegenwoordiger: $("#iVert").value, project: $("#iProject").value, adres: $("#iAdres").value, logo: instLogo,
     lokalen: $("#iLokalen").value || STD_LOKALEN.join("\n"), clausule: $("#iClausule").value || STD_CLAUSULE });
-  $("#dlgInst").close(); if (pv) vulLokalen(); toast("Instellingen bewaard");
+  $("#dlgInst").close(); if (pv) vulLokalen(); toonLogo(); toast("Instellingen bewaard");
 };
 
 $("#btnNieuw").onclick = async () => { const p = nieuwPv(); await DB.zet(p); openPv(p); };
@@ -577,6 +583,8 @@ $("#btnDossiers").onclick = () => { if (pv) bewaar(true); toonLijst(); };
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+function toonLogo() { const l = inst().logo, im = $("#hdrLogo"); im.src = l || ""; im.style.display = l ? "block" : "none"; }
+toonLogo();
 toonLijst();
 </script>
 </body>

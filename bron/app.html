@@ -21,6 +21,9 @@ header button{background:rgba(255,255,255,.15);color:#fff;border:0}
 main{max-width:980px;margin:0 auto;padding:16px 16px 120px}
 section{background:#fff;border:1px solid var(--rand);border-radius:14px;padding:16px;margin-bottom:16px}
 section h2{font-size:18px;margin:0 0 12px;color:var(--blauw)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.grid2:last-child{margin-bottom:0}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 label{display:block;font-size:14px;color:#4a5563;margin-bottom:4px}
 input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--rand);border-radius:10px;background:#fff;color:inherit}
@@ -98,11 +101,15 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 
   <section>
     <h2>Partijen en aanwezigen</h2>
-    <div class="grid">
-      <div><label>Koper(s) – naam</label><input data-f="koper1"></div>
+    <div class="grid2">
+      <div><label>Koper</label><input data-f="koper1"></div>
       <div><label>Tweede koper (optioneel)</label><input data-f="koper2"></div>
-      <div><label>Aannemer / promotor (firma)</label><input data-f="firma"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Promotor</label><input data-f="firma"></div>
       <div><label>Vertegenwoordigd door</label><input data-f="vertegenwoordiger"></div>
+    </div>
+    <div class="grid2">
       <div><label>Architect (optioneel)</label><input data-f="architect"></div>
       <div><label>Andere aanwezigen (optioneel)</label><input data-f="aanwezigen"></div>
     </div>
@@ -167,12 +174,12 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 <dialog id="dlgInst">
   <h2 style="margin-top:0;color:var(--blauw)">Instellingen</h2>
   <p class="muted">Standaardwaarden voor elk nieuw PV.</p>
-  <label>Firma (aannemer / promotor)</label><input id="iFirma">
+  <label>Promotor (firma)</label><input id="iFirma">
   <label style="margin-top:10px">Vertegenwoordiger</label><input id="iVert">
   <label style="margin-top:10px">Standaard project</label><input id="iProject">
   <label style="margin-top:10px">Standaard adres</label><input id="iAdres">
   <label style="margin-top:10px">Logo (optioneel, verschijnt bovenaan de PDF)</label>
-  <div class="rij"><input type="file" id="iLogo" accept="image/*" style="flex:1"><button id="iLogoWeg">Wis</button></div>
+  <div class="rij"><input type="file" id="iLogo" accept="image/*" style="flex:1"><button id="iLogoWeg">Wis</button><button id="iLogoStd">Soho-logo</button></div>
   <img id="iLogoPrev" style="max-height:60px;margin-top:6px" alt="">
   <label style="margin-top:10px">Lokalen (één per regel, voor de keuzelijst)</label><textarea id="iLokalen" style="min-height:120px"></textarea>
   <label style="margin-top:10px">Verklaring boven de handtekeningen</label><textarea id="iClausule" style="min-height:140px"></textarea>
@@ -218,12 +225,14 @@ const DB = (() => {
   };
 })();
 
+const SOHO_LOGO = "/*LOGO*/";
 const STD_LOKALEN = ["Algemeen","Inkomhal","Vestiaire","Toilet","Woonkamer","Keuken","Berging","Nachthal","Slaapkamer 1","Slaapkamer 2","Slaapkamer 3","Badkamer","Douchekamer","Wasplaats","Terras","Tuin","Gevel / buitenschrijnwerk","Kelderberging","Garage / staanplaats","Gemeenschappelijke delen"];
 const STD_CLAUSULE = "Partijen hebben het goed samen tegensprekelijk bezocht. Met uitzondering van de hierboven vermelde opmerkingen wordt het goed opgeleverd in de staat waarin het zich bevindt. De aannemer verbindt zich ertoe de vermelde opmerkingen weg te werken binnen de afgesproken termijn. De sleutels en meterstanden zoals hierboven vermeld werden samen vastgesteld. Elke partij ontvangt een exemplaar van dit proces-verbaal.";
 
 function inst() {
-  const d = { firma:"", vertegenwoordiger:"", project:"Breendonk", adres:"", logo:"", lokalen: STD_LOKALEN.join("\n"), clausule: STD_CLAUSULE };
-  try { return Object.assign(d, JSON.parse(localStorage.getItem("pv-inst") || "{}")); } catch (e) { return d; }
+  const d = { firma:"Soho Projects", vertegenwoordiger:"Laurent De Hauwere", project:"Breendonk", adres:"", logo:SOHO_LOGO, lokalen: STD_LOKALEN.join("\n"), clausule: STD_CLAUSULE };
+  let o = {}; try { o = JSON.parse(localStorage.getItem("pv-inst") || "{}"); } catch (e) {}
+  const r = Object.assign(d, o); if (!r.firma) r.firma = "Soho Projects"; if (!r.vertegenwoordiger) r.vertegenwoordiger = "Laurent De Hauwere"; if (r.logo === undefined) r.logo = SOHO_LOGO; return r;
 }
 function bewaarInst(v) { localStorage.setItem("pv-inst", JSON.stringify(v)); }
 
@@ -356,7 +365,7 @@ function ondertekenaars() {
   const f = pv.f; const l = [];
   l.push({ k: "koper1", rol: "Koper", naam: f.koper1 });
   if (f.koper2.trim()) l.push({ k: "koper2", rol: "Koper", naam: f.koper2 });
-  l.push({ k: "aannemer", rol: "Voor de aannemer / promotor", naam: f.vertegenwoordiger ? f.vertegenwoordiger + (f.firma ? " (" + f.firma + ")" : "") : f.firma });
+  l.push({ k: "aannemer", rol: "Voor de promotor", naam: f.vertegenwoordiger ? f.vertegenwoordiger + (f.firma ? " (" + f.firma + ")" : "") : f.firma });
   if (f.architect.trim()) l.push({ k: "architect", rol: "Architect", naam: f.architect });
   return l;
 }
@@ -456,7 +465,7 @@ async function maakPdf(concept) {
   const veld = (lab, val, x, w) => { if (!lab) return; doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(110); doc.text(lab, x, y); doc.setFontSize(10); doc.setTextColor(20); doc.text(doc.splitTextToSize(String(val || "–"), w - 3)[0], x, y + 4.5); };
 
   // Logo + titel
-  if (s.logo) { const im = await laadImg(s.logo); if (im) { const h = 16, w = Math.min(60, h * im.width / im.height); doc.addImage(s.logo, W - M - w, y, w, h); } }
+  if (s.logo) { const im = await laadImg(s.logo); if (im) { let h = 14, w = h * im.width / im.height; if (w > 62) { w = 62; h = w * im.height / im.width; } doc.addImage(s.logo, "PNG", W - M - w, y + 1, w, h); } }
   doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(...blauw);
   doc.text("Proces-verbaal van", M, y + 7); doc.text((f.soort === "definitieve" ? "definitieve" : "voorlopige") + " oplevering", M, y + 14.5); y += 22;
   if (concept) { doc.setTextColor(200, 40, 40); doc.setFontSize(11); doc.text("CONCEPT – NIET ONDERTEKEND", M, y); y += 6; }
@@ -464,7 +473,7 @@ async function maakPdf(concept) {
   kop("Algemene gegevens");
   const kol = BR / 3, rij = (arr) => { ruimte(11); arr.forEach((a, i) => veld(a[0], a[1], M + i * kol, kol)); y += 11; };
   rij([["Project", f.project], ["Lot", f.lot], ["Datum en uur", datumBE(f.datum) + (f.uur ? " om " + f.uur : "")]]);
-  rij([["Adres", f.adres], ["Koper(s)", f.koper1 + (f.koper2 ? " & " + f.koper2 : "")], ["Aannemer / promotor", f.firma]]);
+  rij([["Adres", f.adres], ["Koper(s)", f.koper1 + (f.koper2 ? " & " + f.koper2 : "")], ["Promotor", f.firma]]);
   rij([["Vertegenwoordigd door", f.vertegenwoordiger], ["Architect", f.architect], ["Andere aanwezigen", f.aanwezigen]]);
 
   kop("Meterstanden en sleutels");
@@ -571,6 +580,7 @@ $("#btnInstellingen").onclick = () => {
 };
 $("#iLogo").onchange = async e => { if (e.target.files[0]) { const r = await verklein(e.target.files[0], 600, 0.85); instLogo = r.src; $("#iLogoPrev").src = instLogo; } };
 $("#iLogoWeg").onclick = () => { instLogo = ""; $("#iLogoPrev").src = ""; };
+$("#iLogoStd").onclick = () => { instLogo = SOHO_LOGO; $("#iLogoPrev").src = instLogo; };
 $("#iAnnuleer").onclick = () => $("#dlgInst").close();
 $("#iBewaar").onclick = () => {
   bewaarInst({ firma: $("#iFirma").value, vertegenwoordiger: $("#iVert").value, project: $("#iProject").value, adres: $("#iAdres").value, logo: instLogo,

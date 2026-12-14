@@ -1,6 +1,8 @@
 import sys,os
 src=open('src/app.html').read(); js=open('src/jspdf.umd.min.js').read()
 out=src.replace('/*JSPDF*/', js.replace('</script','<\\/script'))
+import base64
+out=out.replace('/*LOGO*/','data:image/png;base64,'+base64.b64encode(open('src/logo-soho.png','rb').read()).decode())
 open('dist/index.html','w').write(out)
 open('dist/manifest.webmanifest','w').write('{"name":"PV Oplevering","short_name":"PV Oplevering","start_url":"./","display":"standalone","background_color":"#f6f8fb","theme_color":"#1f3a5f","icons":[{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-180.png","sizes":"180x180","type":"image/png"}]}')
 open('dist/sw.js','w').write('''const C="pv-v1";const F=["./","index.html","manifest.webmanifest","icon-180.png","icon-512.png"];

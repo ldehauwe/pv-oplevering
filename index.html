@@ -21,6 +21,9 @@ header button{background:rgba(255,255,255,.15);color:#fff;border:0}
 main{max-width:980px;margin:0 auto;padding:16px 16px 120px}
 section{background:#fff;border:1px solid var(--rand);border-radius:14px;padding:16px;margin-bottom:16px}
 section h2{font-size:18px;margin:0 0 12px;color:var(--blauw)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.grid2:last-child{margin-bottom:0}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 label{display:block;font-size:14px;color:#4a5563;margin-bottom:4px}
 input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--rand);border-radius:10px;background:#fff;color:inherit}
@@ -98,11 +101,15 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 
   <section>
     <h2>Partijen en aanwezigen</h2>
-    <div class="grid">
-      <div><label>Koper(s) – naam</label><input data-f="koper1"></div>
+    <div class="grid2">
+      <div><label>Koper</label><input data-f="koper1"></div>
       <div><label>Tweede koper (optioneel)</label><input data-f="koper2"></div>
-      <div><label>Aannemer / promotor (firma)</label><input data-f="firma"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Promotor</label><input data-f="firma"></div>
       <div><label>Vertegenwoordigd door</label><input data-f="vertegenwoordiger"></div>
+    </div>
+    <div class="grid2">
       <div><label>Architect (optioneel)</label><input data-f="architect"></div>
       <div><label>Andere aanwezigen (optioneel)</label><input data-f="aanwezigen"></div>
     </div>
@@ -167,12 +174,12 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 <dialog id="dlgInst">
   <h2 style="margin-top:0;color:var(--blauw)">Instellingen</h2>
   <p class="muted">Standaardwaarden voor elk nieuw PV.</p>
-  <label>Firma (aannemer / promotor)</label><input id="iFirma">
+  <label>Promotor (firma)</label><input id="iFirma">
   <label style="margin-top:10px">Vertegenwoordiger</label><input id="iVert">
   <label style="margin-top:10px">Standaard project</label><input id="iProject">
   <label style="margin-top:10px">Standaard adres</label><input id="iAdres">
   <label style="margin-top:10px">Logo (optioneel, verschijnt bovenaan de PDF)</label>
-  <div class="rij"><input type="file" id="iLogo" accept="image/*" style="flex:1"><button id="iLogoWeg">Wis</button></div>
+  <div class="rij"><input type="file" id="iLogo" accept="image/*" style="flex:1"><button id="iLogoWeg">Wis</button><button id="iLogoStd">Soho-logo</button></div>
   <img id="iLogoPrev" style="max-height:60px;margin-top:6px" alt="">
   <label style="margin-top:10px">Lokalen (één per regel, voor de keuzelijst)</label><textarea id="iLokalen" style="min-height:120px"></textarea>
   <label style="margin-top:10px">Verklaring boven de handtekeningen</label><textarea id="iClausule" style="min-height:140px"></textarea>
@@ -616,12 +623,14 @@ const DB = (() => {
   };
 })();
 
+const SOHO_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWIAAABVCAYAAABzVO7bAAAACXBIWXMAAC4jAAAuIwF4pT92AAAF0WlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgOS4xLWMwMDMgNzkuOTY5MGE4N2ZjLCAyMDI1LzAzLzA2LTIwOjUwOjE2ICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6cGhvdG9zaG9wPSJodHRwOi8vbnMuYWRvYmUuY29tL3Bob3Rvc2hvcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RFdnQ9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZUV2ZW50IyIgeG1wOkNyZWF0b3JUb29sPSJBZG9iZSBQaG90b3Nob3AgMjcuMSAoTWFjaW50b3NoKSIgeG1wOkNyZWF0ZURhdGU9IjIwMjMtMDMtMjJUMDg6NTY6NDMrMDE6MDAiIHhtcDpNb2RpZnlEYXRlPSIyMDI1LTEyLTA3VDExOjQ4OjM1KzAxOjAwIiB4bXA6TWV0YWRhdGFEYXRlPSIyMDI1LTEyLTA3VDExOjQ4OjM1KzAxOjAwIiBkYzpmb3JtYXQ9ImltYWdlL3BuZyIgcGhvdG9zaG9wOkNvbG9yTW9kZT0iMyIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpkYWM5Y2U0ZS04MzZlLTQwYjEtYjE5NC04N2MzNmQ5ZjlhMWEiIHhtcE1NOkRvY3VtZW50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";
 const STD_LOKALEN = ["Algemeen","Inkomhal","Vestiaire","Toilet","Woonkamer","Keuken","Berging","Nachthal","Slaapkamer 1","Slaapkamer 2","Slaapkamer 3","Badkamer","Douchekamer","Wasplaats","Terras","Tuin","Gevel / buitenschrijnwerk","Kelderberging","Garage / staanplaats","Gemeenschappelijke delen"];
 const STD_CLAUSULE = "Partijen hebben het goed samen tegensprekelijk bezocht. Met uitzondering van de hierboven vermelde opmerkingen wordt het goed opgeleverd in de staat waarin het zich bevindt. De aannemer verbindt zich ertoe de vermelde opmerkingen weg te werken binnen de afgesproken termijn. De sleutels en meterstanden zoals hierboven vermeld werden samen vastgesteld. Elke partij ontvangt een exemplaar van dit proces-verbaal.";
 
 function inst() {
-  const d = { firma:"", vertegenwoordiger:"", project:"Breendonk", adres:"", logo:"", lokalen: STD_LOKALEN.join("\n"), clausule: STD_CLAUSULE };
-  try { return Object.assign(d, JSON.parse(localStorage.getItem("pv-inst") || "{}")); } catch (e) { return d; }
+  const d = { firma:"Soho Projects", vertegenwoordiger:"Laurent De Hauwere", project:"Breendonk", adres:"", logo:SOHO_LOGO, lokalen: STD_LOKALEN.join("\n"), clausule: STD_CLAUSULE };
+  let o = {}; try { o = JSON.parse(localStorage.getItem("pv-inst") || "{}"); } catch (e) {}
+  const r = Object.assign(d, o); if (!r.firma) r.firma = "Soho Projects"; if (!r.vertegenwoordiger) r.vertegenwoordiger = "Laurent De Hauwere"; if (r.logo === undefined) r.logo = SOHO_LOGO; return r;
 }
 function bewaarInst(v) { localStorage.setItem("pv-inst", JSON.stringify(v)); }
 
@@ -754,7 +763,7 @@ function ondertekenaars() {
   const f = pv.f; const l = [];
   l.push({ k: "koper1", rol: "Koper", naam: f.koper1 });
   if (f.koper2.trim()) l.push({ k: "koper2", rol: "Koper", naam: f.koper2 });
-  l.push({ k: "aannemer", rol: "Voor de aannemer / promotor", naam: f.vertegenwoordiger ? f.vertegenwoordiger + (f.firma ? " (" + f.firma + ")" : "") : f.firma });
+  l.push({ k: "aannemer", rol: "Voor de promotor", naam: f.vertegenwoordiger ? f.vertegenwoordiger + (f.firma ? " (" + f.firma + ")" : "") : f.firma });
   if (f.architect.trim()) l.push({ k: "architect", rol: "Architect", naam: f.architect });
   return l;
 }
@@ -854,7 +863,7 @@ async function maakPdf(concept) {
   const veld = (lab, val, x, w) => { if (!lab) return; doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(110); doc.text(lab, x, y); doc.setFontSize(10); doc.setTextColor(20); doc.text(doc.splitTextToSize(String(val || "–"), w - 3)[0], x, y + 4.5); };
 
   // Logo + titel
-  if (s.logo) { const im = await laadImg(s.logo); if (im) { const h = 16, w = Math.min(60, h * im.width / im.height); doc.addImage(s.logo, W - M - w, y, w, h); } }
+  if (s.logo) { const im = await laadImg(s.logo); if (im) { let h = 14, w = h * im.width / im.height; if (w > 62) { w = 62; h = w * im.height / im.width; } doc.addImage(s.logo, "PNG", W - M - w, y + 1, w, h); } }
   doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(...blauw);
   doc.text("Proces-verbaal van", M, y + 7); doc.text((f.soort === "definitieve" ? "definitieve" : "voorlopige") + " oplevering", M, y + 14.5); y += 22;
   if (concept) { doc.setTextColor(200, 40, 40); doc.setFontSize(11); doc.text("CONCEPT – NIET ONDERTEKEND", M, y); y += 6; }
@@ -862,7 +871,7 @@ async function maakPdf(concept) {
   kop("Algemene gegevens");
   const kol = BR / 3, rij = (arr) => { ruimte(11); arr.forEach((a, i) => veld(a[0], a[1], M + i * kol, kol)); y += 11; };
   rij([["Project", f.project], ["Lot", f.lot], ["Datum en uur", datumBE(f.datum) + (f.uur ? " om " + f.uur : "")]]);
-  rij([["Adres", f.adres], ["Koper(s)", f.koper1 + (f.koper2 ? " & " + f.koper2 : "")], ["Aannemer / promotor", f.firma]]);
+  rij([["Adres", f.adres], ["Koper(s)", f.koper1 + (f.koper2 ? " & " + f.koper2 : "")], ["Promotor", f.firma]]);
   rij([["Vertegenwoordigd door", f.vertegenwoordiger], ["Architect", f.architect], ["Andere aanwezigen", f.aanwezigen]]);
 
   kop("Meterstanden en sleutels");
@@ -969,6 +978,7 @@ $("#btnInstellingen").onclick = () => {
 };
 $("#iLogo").onchange = async e => { if (e.target.files[0]) { const r = await verklein(e.target.files[0], 600, 0.85); instLogo = r.src; $("#iLogoPrev").src = instLogo; } };
 $("#iLogoWeg").onclick = () => { instLogo = ""; $("#iLogoPrev").src = ""; };
+$("#iLogoStd").onclick = () => { instLogo = SOHO_LOGO; $("#iLogoPrev").src = instLogo; };
 $("#iAnnuleer").onclick = () => $("#dlgInst").close();
 $("#iBewaar").onclick = () => {
   bewaarInst({ firma: $("#iFirma").value, vertegenwoordiger: $("#iVert").value, project: $("#iProject").value, adres: $("#iAdres").value, logo: instLogo,

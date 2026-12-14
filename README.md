@@ -1,5 +1,7 @@
 # PV Oplevering op de iPad – instructie
 
+App: https://ldehauwe.github.io/pv-oplevering/
+
 ## Wat het is
 Een web-app die je op de iPad als icoon op het beginscherm zet. Ze werkt ook zonder internet op de werf. Alles (gegevens, opmerkingen, foto's, handtekeningen) blijft lokaal op de iPad tot je de PDF bewaart.
 

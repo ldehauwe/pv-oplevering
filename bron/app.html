@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PV Oplevering">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>PV Oplevering</title>
+<style>
+:root{--blauw:#1f3a5f;--licht:#eef2f7;--rand:#cfd8e3;--rood:#b42318;--groen:#16794c;--tekst:#1b1f24}
+*{box-sizing:border-box}
+html,body{margin:0;background:#f6f8fb;color:var(--tekst);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:var(--blauw);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:12px}
+header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0}
+main{max-width:980px;margin:0 auto;padding:16px 16px 120px}
+section{background:#fff;border:1px solid var(--rand);border-radius:14px;padding:16px;margin-bottom:16px}
+section h2{font-size:18px;margin:0 0 12px;color:var(--blauw)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:14px;color:#4a5563;margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--rand);border-radius:10px;background:#fff;color:inherit}
+textarea{min-height:70px;resize:vertical}
+input:disabled,select:disabled,textarea:disabled{background:#f1f3f6;color:#555}
+button{font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--rand);background:#fff;color:var(--blauw);cursor:pointer;touch-action:manipulation}
+button.prim{background:var(--blauw);color:#fff;border-color:var(--blauw)}
+button.groen{background:var(--groen);color:#fff;border-color:var(--groen)}
+button.rood{color:var(--rood);border-color:#f0c4bf}
+button:disabled{opacity:.45}
+.rij{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.item{border:1px solid var(--rand);border-radius:12px;padding:12px;margin-bottom:12px;background:#fbfcfe}
+.item .kop{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.item .nr{font-weight:700;color:var(--blauw);min-width:32px}
+.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fotos div{position:relative}
+.fotos img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--rand)}
+.fotos button{position:absolute;top:4px;right:4px;padding:2px 8px;font-size:14px;background:rgba(255,255,255,.9)}
+.sig{border:2px dashed var(--rand);border-radius:12px;background:#fff;position:relative}
+.sig canvas{display:block;width:100%;height:220px;touch-action:none;border-radius:12px}
+.sig .lijn{position:absolute;left:24px;right:24px;bottom:48px;border-bottom:1px solid #c9d1db;pointer-events:none}
+.sig .x{position:absolute;left:24px;bottom:52px;color:#9aa5b1;pointer-events:none}
+.sigblok{margin-bottom:16px}
+.muted{color:#6b7480;font-size:14px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;background:var(--licht);color:var(--blauw)}
+.slot{background:#fff6e5;border:1px solid #f3d39a;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.lijst .dossier{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--rand);border-radius:12px;margin-bottom:10px;background:#fff}
+.verborgen{display:none!important}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;z-index:50}
+#toast.aan{opacity:.95}
+.onderbalk{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--rand);padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:10px;justify-content:flex-end;z-index:9}
+dialog{border:0;border-radius:16px;max-width:520px;width:92%;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titel">PV Oplevering</h1>
+  <button id="btnDossiers">Dossiers</button>
+  <button id="btnInstellingen">Instellingen</button>
+</header>
+
+<!-- ============ DOSSIERLIJST ============ -->
+<main id="schermLijst">
+  <section>
+    <h2>Opleveringen</h2>
+    <p class="muted">Alles wordt lokaal op deze iPad bewaard (ook zonder internet). Na ondertekening maak je de PDF en bewaar je die in iCloud Drive.</p>
+    <div class="rij" style="margin-bottom:14px"><button class="prim" id="btnNieuw">+ Nieuwe oplevering</button></div>
+    <div class="lijst" id="lijst"></div>
+  </section>
+</main>
+
+<!-- ============ FORMULIER ============ -->
+<main id="schermForm" class="verborgen">
+  <div class="slot verborgen" id="slotMelding">🔒 Dit PV is vergrendeld voor ondertekening. Opmerkingen wijzigen? Tik op <b>Ontgrendelen</b> (de handtekeningen worden dan gewist).</div>
+
+  <section>
+    <h2>Algemene gegevens</h2>
+    <div class="grid">
+      <div><label>Soort oplevering</label>
+        <select data-f="soort"><option value="voorlopige">Voorlopige oplevering</option><option value="definitieve">Definitieve oplevering</option></select></div>
+      <div><label>Project</label><input data-f="project"></div>
+      <div><label>Lot / appartement / woning</label><input data-f="lot" placeholder="bv. A.1.2"></div>
+      <div><label>Adres</label><input data-f="adres"></div>
+      <div><label>Datum</label><input type="date" data-f="datum"></div>
+      <div><label>Uur</label><input type="time" data-f="uur"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Partijen en aanwezigen</h2>
+    <div class="grid">
+      <div><label>Koper(s) – naam</label><input data-f="koper1"></div>
+      <div><label>Tweede koper (optioneel)</label><input data-f="koper2"></div>
+      <div><label>Aannemer / promotor (firma)</label><input data-f="firma"></div>
+      <div><label>Vertegenwoordigd door</label><input data-f="vertegenwoordiger"></div>
+      <div><label>Architect (optioneel)</label><input data-f="architect"></div>
+      <div><label>Andere aanwezigen (optioneel)</label><input data-f="aanwezigen"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Meterstanden en sleutels</h2>
+    <div class="grid">
+      <div><label>Elektriciteit dag (kWh)</label><input inputmode="decimal" data-f="mElekDag"></div>
+      <div><label>Elektriciteit nacht (kWh)</label><input inputmode="decimal" data-f="mElekNacht"></div>
+      <div><label>Water (m³)</label><input inputmode="decimal" data-f="mWater"></div>
+      <div><label>Gas (m³) / andere</label><input data-f="mGas"></div>
+      <div><label>Aantal sleutels / badges overhandigd</label><input data-f="sleutels" placeholder="bv. 3 sleutels voordeur, 2 badges"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Opmerkingen per lokaal <span class="badge" id="tellerItems">0</span></h2>
+    <p class="muted">Per gebrek of opmerking één regel. Foto's worden verkleind en in de PDF opgenomen.</p>
+    <div id="items"></div>
+    <div class="rij"><button class="prim" id="btnItem">+ Opmerking toevoegen</button></div>
+  </section>
+
+  <section>
+    <h2>Algemene opmerkingen en besluit</h2>
+    <label>Algemene opmerkingen</label>
+    <textarea data-f="algemeen" placeholder="bv. Algemene eindschoonmaak nog uit te voeren."></textarea>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Besluit</label>
+        <select data-f="besluit">
+          <option value="met">Aanvaard met opmerkingen (zie lijst)</option>
+          <option value="zonder">Aanvaard zonder opmerkingen</option>
+          <option value="geweigerd">Oplevering geweigerd</option>
+        </select></div>
+      <div><label>Termijn herstel opmerkingen (optioneel)</label><input data-f="termijn" placeholder="bv. binnen 60 kalenderdagen"></div>
+    </div>
+    <label style="margin-top:12px">Reden weigering (enkel bij weigering)</label>
+    <textarea data-f="reden"></textarea>
+  </section>
+
+  <section id="secSign">
+    <h2>Ondertekening</h2>
+    <div id="signVoor">
+      <p class="muted">Kijk alles samen met de koper na. Tik daarna op <b>Vergrendel en onderteken</b>; het PV kan dan niet meer stilletjes gewijzigd worden.</p>
+      <button class="prim" id="btnVergrendel">Vergrendel en onderteken</button>
+    </div>
+    <div id="signNa" class="verborgen">
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" id="enkelPen" style="width:auto"> Enkel Apple Pencil (negeer vinger/handpalm)</label>
+      <div id="sigVelden"></div>
+      <div class="rij"><button class="rood" id="btnOntgrendel">Ontgrendelen</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="onderbalk verborgen" id="onderbalk">
+  <span class="muted" id="bewaardStatus" style="margin-right:auto;align-self:center">Bewaard</span>
+  <button id="btnVoorbeeld">PDF-voorbeeld</button>
+  <button class="groen" id="btnPdf" disabled>PDF maken en bewaren</button>
+</div>
+
+<!-- ============ INSTELLINGEN ============ -->
+<dialog id="dlgInst">
+  <h2 style="margin-top:0;color:var(--blauw)">Instellingen</h2>
+  <p class="muted">Standaardwaarden voor elk nieuw PV.</p>
+  <label>Firma (aannemer / promotor)</label><input id="iFirma">
+  <label style="margin-top:10px">Vertegenwoordiger</label><input id="iVert">
+  <label style="margin-top:10px">Standaard project</label><input id="iProject">
+  <label style="margin-top:10px">Standaard adres</label><input id="iAdres">
+  <label style="margin-top:10px">Logo (optioneel, verschijnt bovenaan de PDF)</label>
+  <div class="rij"><input type="file" id="iLogo" accept="image/*" style="flex:1"><button id="iLogoWeg">Wis</button></div>
+  <img id="iLogoPrev" style="max-height:60px;margin-top:6px" alt="">
+  <label style="margin-top:10px">Lokalen (één per regel, voor de keuzelijst)</label><textarea id="iLokalen" style="min-height:120px"></textarea>
+  <label style="margin-top:10px">Verklaring boven de handtekeningen</label><textarea id="iClausule" style="min-height:140px"></textarea>
+  <div class="rij" style="justify-content:flex-end;margin-top:14px"><button id="iAnnuleer">Annuleer</button><button class="prim" id="iBewaar">Bewaar</button></div>
+</dialog>
+
+<!-- ============ NA PDF ============ -->
+<dialog id="dlgPdf">
+  <h2 style="margin-top:0;color:var(--blauw)">PDF klaar</h2>
+  <p id="pdfNaam" style="font-weight:600;word-break:break-all"></p>
+  <p class="muted">Tik op <b>Bewaar / deel</b> en kies in het deelmenu je opdracht <b>„PV naar iCloud”</b> (zet automatisch in je vaste iCloud-map) of <b>Bewaar in Bestanden</b> → iCloud Drive.</p>
+  <div class="rij" style="justify-content:flex-end"><button id="pdfSluit">Sluit</button><button id="pdfOpen">Openen</button><button class="groen" id="pdfDeel">Bewaar / deel</button></div>
+</dialog>
+
+<datalist id="dlLokalen"></datalist>
+<div id="toast"></div>
+
+<script>/*JSPDF*/</script>
+<script>
+"use strict";
+/* ---------------- Opslag (IndexedDB) ---------------- */
+const DB = (() => {
+  let dbp;
+  function open() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("pv-oplevering", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("pv", { keyPath: "id" }); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  async function tx(mode, fn) {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction("pv", mode); const s = t.objectStore("pv");
+      const out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error);
+    });
+  }
+  return {
+    alle: () => tx("readonly", s => s.getAll()),
+    zet: pv => tx("readwrite", s => s.put(pv)),
+    weg: id => tx("readwrite", s => s.delete(id)),
+  };
+})();
+
+const STD_LOKALEN = ["Algemeen","Inkomhal","Vestiaire","Toilet","Woonkamer","Keuken","Berging","Nachthal","Slaapkamer 1","Slaapkamer 2","Slaapkamer 3","Badkamer","Douchekamer","Wasplaats","Terras","Tuin","Gevel / buitenschrijnwerk","Kelderberging","Garage / staanplaats","Gemeenschappelijke delen"];
+const STD_CLAUSULE = "Partijen hebben het goed samen tegensprekelijk bezocht. Met uitzondering van de hierboven vermelde opmerkingen wordt het goed opgeleverd in de staat waarin het zich bevindt. De aannemer verbindt zich ertoe de vermelde opmerkingen weg te werken binnen de afgesproken termijn. De sleutels en meterstanden zoals hierboven vermeld werden samen vastgesteld. Elke partij ontvangt een exemplaar van dit proces-verbaal.";
+
+function inst() {
+  const d = { firma:"", vertegenwoordiger:"", project:"Breendonk", adres:"", logo:"", lokalen: STD_LOKALEN.join("\n"), clausule: STD_CLAUSULE };
+  try { return Object.assign(d, JSON.parse(localStorage.getItem("pv-inst") || "{}")); } catch (e) { return d; }
+}
+function bewaarInst(v) { localStorage.setItem("pv-inst", JSON.stringify(v)); }
+
+/* ---------------- Hulp ---------------- */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("aan"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("aan"), 2600); }
+function vandaag() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function nu() { const d = new Date(); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function datumBE(iso) { if (!iso) return ""; const [y,m,d] = iso.split("-"); return d + "/" + m + "/" + y; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function verklein(file, max = 1400, q = 0.72) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res({ src: c.toDataURL("image/jpeg", q), w: c.width, h: c.height });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Foto kon niet gelezen worden")); };
+    img.src = url;
+  });
+}
+
+/* ---------------- Status ---------------- */
+let pv = null;           // huidig dossier
+let bewaarTimer = null;
+
+function nieuwPv() {
+  const s = inst();
+  return { id: uid(), aangemaakt: Date.now(), gewijzigd: Date.now(), vergrendeld: false,
+    f: { soort:"voorlopige", project:s.project, lot:"", adres:s.adres, datum:vandaag(), uur:nu(), koper1:"", koper2:"", firma:s.firma, vertegenwoordiger:s.vertegenwoordiger, architect:"", aanwezigen:"", mElekDag:"", mElekNacht:"", mWater:"", mGas:"", sleutels:"", algemeen:"", besluit:"met", termijn:"", reden:"" },
+    items: [], sig: {}, pdfs: [] };
+}
+
+function bewaar(direct) {
+  if (!pv) return;
+  pv.gewijzigd = Date.now();
+  $("#bewaardStatus").textContent = "Bewaren…";
+  clearTimeout(bewaarTimer);
+  bewaarTimer = setTimeout(async () => {
+    try { await DB.zet(pv); $("#bewaardStatus").textContent = "Bewaard op iPad " + nu(); }
+    catch (e) { $("#bewaardStatus").textContent = "⚠️ Niet bewaard: " + e.message; }
+  }, direct ? 0 : 400);
+}
+
+/* ---------------- Dossierlijst ---------------- */
+async function toonLijst() {
+  pv = null;
+  $("#schermLijst").classList.remove("verborgen"); $("#schermForm").classList.add("verborgen"); $("#onderbalk").classList.add("verborgen");
+  $("#titel").textContent = "PV Oplevering";
+  const alle = (await DB.alle()).sort((a, b) => b.gewijzigd - a.gewijzigd);
+  const l = $("#lijst");
+  if (!alle.length) { l.innerHTML = '<p class="muted">Nog geen opleveringen.</p>'; return; }
+  l.innerHTML = alle.map(p => {
+    const st = p.pdfs && p.pdfs.length ? '<span class="badge" style="background:#e3f4ea;color:#16794c">PDF gemaakt</span>' : p.vergrendeld ? '<span class="badge">Ter ondertekening</span>' : '<span class="badge" style="background:#f1f3f6;color:#555">Ontwerp</span>';
+    return `<div class="dossier"><div><b>${esc(p.f.project)} – ${esc(p.f.lot || "(geen lot)")}</b> ${st}<div class="muted">${esc(p.f.koper1)}${p.f.koper2 ? " &amp; " + esc(p.f.koper2) : ""} · ${datumBE(p.f.datum)} · ${p.items.length} opmerking(en)</div></div>
+      <div class="rij"><button data-open="${p.id}" class="prim">Open</button><button data-dup="${p.id}" title="Kopie maken voor definitieve oplevering">Kopie</button><button data-weg="${p.id}" class="rood">Wis</button></div></div>`;
+  }).join("");
+  l.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openPv(alle.find(p => p.id === b.dataset.open)));
+  l.querySelectorAll("[data-dup]").forEach(b => b.onclick = async () => {
+    const o = alle.find(p => p.id === b.dataset.dup); const k = JSON.parse(JSON.stringify(o));
+    Object.assign(k, { id: uid(), aangemaakt: Date.now(), vergrendeld: false, sig: {}, pdfs: [] });
+    k.f.soort = "definitieve"; k.f.datum = vandaag(); k.f.uur = nu();
+    k.items.forEach(i => i.status = i.status || "");
+    await DB.zet(k); toast("Kopie gemaakt (als definitieve oplevering)"); toonLijst();
+  });
+  l.querySelectorAll("[data-weg]").forEach(b => b.onclick = async () => {
+    if (!confirm("Dit dossier definitief wissen van deze iPad? (PDF's in iCloud blijven bestaan)")) return;
+    await DB.weg(b.dataset.weg); toonLijst();
+  });
+}
+
+/* ---------------- Formulier ---------------- */
+function openPv(p) {
+  pv = p;
+  $("#schermLijst").classList.add("verborgen"); $("#schermForm").classList.remove("verborgen"); $("#onderbalk").classList.remove("verborgen");
+  document.querySelectorAll("[data-f]").forEach(el => { el.value = pv.f[el.dataset.f] ?? ""; });
+  vulLokalen(); tekenItems(); zetSlot(); updTitel();
+  $("#bewaardStatus").textContent = "Bewaard op iPad"; window.scrollTo(0, 0);
+}
+function updTitel() { $("#titel").textContent = (pv.f.soort === "definitieve" ? "Definitieve" : "Voorlopige") + " oplevering – " + (pv.f.lot || "nieuw"); }
+function vulLokalen() { $("#dlLokalen").innerHTML = inst().lokalen.split("\n").map(s => s.trim()).filter(Boolean).map(s => `<option value="${esc(s)}">`).join(""); }
+
+document.querySelectorAll("[data-f]").forEach(el => {
+  el.addEventListener("input", () => { if (!pv) return; pv.f[el.dataset.f] = el.value; updTitel(); bewaar(); });
+});
+
+function tekenItems() {
+  const c = $("#items"); const lock = pv.vergrendeld;
+  $("#tellerItems").textContent = pv.items.length;
+  c.innerHTML = pv.items.map((it, i) => `
+    <div class="item" data-id="${it.id}">
+      <div class="kop"><span class="nr">${i + 1}.</span>
+        <input list="dlLokalen" placeholder="Lokaal" value="${esc(it.lokaal)}" data-k="lokaal" style="max-width:260px" ${lock ? "disabled" : ""}>
+        <select data-k="wie" style="max-width:220px" ${lock ? "disabled" : ""}>
+          ${[["aannemer","Te herstellen door aannemer"],["koper","Ten laste van koper"],["info","Ter info / vaststelling"]].map(([v, t]) => `<option value="${v}" ${it.wie === v ? "selected" : ""}>${t}</option>`).join("")}
+        </select>
+        <span style="flex:1"></span>
+        ${lock ? "" : `<button class="rood" data-weg>Wis</button>`}
+      </div>
+      <textarea placeholder="Omschrijving van de opmerking" data-k="tekst" ${lock ? "disabled" : ""}>${esc(it.tekst)}</textarea>
+      <div class="fotos">${(it.fotos || []).map((f, fi) => `<div><img src="${f.src}" alt="foto">${lock ? "" : `<button data-fw="${fi}">✕</button>`}</div>`).join("")}</div>
+      ${lock ? "" : `<div class="rij" style="margin-top:8px"><label style="margin:0"><span class="muted" style="display:inline-block;padding:8px 12px;border:1px solid var(--rand);border-radius:10px;background:#fff;color:var(--blauw);font-weight:600">📷 Foto toevoegen</span><input type="file" accept="image/*" multiple data-foto style="display:none"></label></div>`}
+    </div>`).join("") || '<p class="muted">Nog geen opmerkingen.</p>';
+  c.querySelectorAll(".item").forEach(div => {
+    const it = pv.items.find(x => x.id === div.dataset.id);
+    div.querySelectorAll("[data-k]").forEach(el => el.addEventListener("input", () => { it[el.dataset.k] = el.value; bewaar(); }));
+    const w = div.querySelector("[data-weg]"); if (w) w.onclick = () => { if (confirm("Deze opmerking wissen?")) { pv.items = pv.items.filter(x => x !== it); tekenItems(); bewaar(); } };
+    div.querySelectorAll("[data-fw]").forEach(b => b.onclick = () => { it.fotos.splice(+b.dataset.fw, 1); tekenItems(); bewaar(); });
+    const fi = div.querySelector("[data-foto]");
+    if (fi) fi.onchange = async () => {
+      for (const f of fi.files) { try { (it.fotos = it.fotos || []).push(await verklein(f)); } catch (e) { toast(e.message); } }
+      tekenItems(); bewaar();
+    };
+  });
+}
+$("#btnItem").onclick = () => {
+  const vorige = pv.items[pv.items.length - 1];
+  pv.items.push({ id: uid(), lokaal: vorige ? vorige.lokaal : "", wie: "aannemer", tekst: "", fotos: [] });
+  tekenItems(); bewaar();
+  const laatste = $("#items").lastElementChild; laatste.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => laatste.querySelector("textarea").focus(), 300);
+};
+
+/* ---------------- Vergrendelen + handtekeningen ---------------- */
+function ondertekenaars() {
+  const f = pv.f; const l = [];
+  l.push({ k: "koper1", rol: "Koper", naam: f.koper1 });
+  if (f.koper2.trim()) l.push({ k: "koper2", rol: "Koper", naam: f.koper2 });
+  l.push({ k: "aannemer", rol: "Voor de aannemer / promotor", naam: f.vertegenwoordiger ? f.vertegenwoordiger + (f.firma ? " (" + f.firma + ")" : "") : f.firma });
+  if (f.architect.trim()) l.push({ k: "architect", rol: "Architect", naam: f.architect });
+  return l;
+}
+function zetSlot() {
+  const lock = pv.vergrendeld;
+  document.querySelectorAll("#schermForm [data-f]").forEach(el => el.disabled = lock);
+  $("#btnItem").disabled = lock;
+  $("#slotMelding").classList.toggle("verborgen", !lock);
+  $("#signVoor").classList.toggle("verborgen", lock);
+  $("#signNa").classList.toggle("verborgen", !lock);
+  $("#enkelPen").checked = localStorage.getItem("pv-pen") === "1";
+  if (lock) tekenSigVelden();
+  tekenItems(); updPdfKnop();
+}
+function updPdfKnop() {
+  const ok = pv.vergrendeld && ondertekenaars().every(o => pv.sig[o.k]);
+  $("#btnPdf").disabled = !ok;
+  $("#btnPdf").textContent = ok ? "PDF maken en bewaren" : "PDF maken (eerst ondertekenen)";
+}
+$("#btnVergrendel").onclick = () => {
+  const f = pv.f; const fout = [];
+  if (!f.lot.trim()) fout.push("lot"); if (!f.koper1.trim()) fout.push("naam koper"); if (!f.firma.trim() && !f.vertegenwoordiger.trim()) fout.push("aannemer");
+  if (fout.length) { alert("Vul eerst in: " + fout.join(", ")); return; }
+  const leeg = pv.items.filter(i => !i.tekst.trim()).length;
+  if (leeg && !confirm(leeg + " opmerking(en) zonder omschrijving. Toch doorgaan?")) return;
+  pv.vergrendeld = true; pv.sig = {}; pv.vergrendeldOp = new Date().toISOString(); bewaar(true); zetSlot();
+  $("#secSign").scrollIntoView({ behavior: "smooth" });
+};
+$("#btnOntgrendel").onclick = () => {
+  if (Object.keys(pv.sig).length && !confirm("Ontgrendelen wist alle handtekeningen. Doorgaan?")) return;
+  pv.vergrendeld = false; pv.sig = {}; bewaar(true); zetSlot();
+};
+$("#enkelPen").onchange = e => localStorage.setItem("pv-pen", e.target.checked ? "1" : "0");
+
+function tekenSigVelden() {
+  const box = $("#sigVelden");
+  box.innerHTML = ondertekenaars().map(o => `
+    <div class="sigblok" data-k="${o.k}">
+      <div class="rij" style="justify-content:space-between;margin-bottom:6px"><div><b>${esc(o.rol)}</b> – ${esc(o.naam || "")} <span class="badge" data-st>${pv.sig[o.k] ? "✓ getekend" : "nog te tekenen"}</span></div><button data-wis>Opnieuw</button></div>
+      <div class="sig"><canvas></canvas><div class="lijn"></div><div class="x">✕ Handtekening</div></div>
+    </div>`).join("");
+  box.querySelectorAll(".sigblok").forEach(b => maakSigVeld(b, b.dataset.k));
+}
+function maakSigVeld(blok, key) {
+  const cv = blok.querySelector("canvas"); const ctx = cv.getContext("2d");
+  const dpr = Math.max(2, window.devicePixelRatio || 1);
+  function maat() {
+    const r = cv.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b2a63";
+    if (pv.sig[key]) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, r.width, r.height); im.src = pv.sig[key]; }
+  }
+  maat();
+  let actief = null, last = null, getekend = !!pv.sig[key];
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, p: e.pressure || 0.5 }; };
+  const mag = e => !($("#enkelPen").checked && e.pointerType !== "pen");
+  cv.addEventListener("pointerdown", e => { if (!mag(e)) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); actief = e.pointerId; last = pos(e); });
+  cv.addEventListener("pointermove", e => {
+    if (e.pointerId !== actief) return; e.preventDefault();
+    let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!evs.length) evs = [e];
+    for (const ce of evs) {
+      const p = pos(ce);
+      ctx.lineWidth = e.pointerType === "pen" ? 0.8 + p.p * 2.6 : 2.2;
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+    }
+    getekend = true;
+  });
+  const stop = e => {
+    if (e.pointerId !== actief) return; actief = null;
+    if (getekend) { pv.sig[key] = cv.toDataURL("image/png"); pv.sigTijd = pv.sigTijd || {}; pv.sigTijd[key] = new Date().toISOString(); blok.querySelector("[data-st]").textContent = "✓ getekend"; bewaar(); updPdfKnop(); }
+  };
+  cv.addEventListener("pointerup", stop); cv.addEventListener("pointercancel", stop);
+  cv.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
+  blok.querySelector("[data-wis]").onclick = () => {
+    ctx.clearRect(0, 0, cv.width, cv.height); getekend = false; delete pv.sig[key];
+    blok.querySelector("[data-st]").textContent = "nog te tekenen"; bewaar(); updPdfKnop();
+  };
+}
+
+/* ---------------- PDF ---------------- */
+function bestandsnaam() {
+  const f = pv.f; const schoon = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9.\-]+/g, "_").replace(/^_|_$/g, "");
+  return `PV_${f.soort === "definitieve" ? "DO" : "VO"}_${schoon(f.project)}_${schoon(f.lot)}_${f.datum || vandaag()}.pdf`;
+}
+function laadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+
+async function maakPdf(concept) {
+  const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  const f = pv.f, s = inst(); const W = 210, H = 297, M = 16, BR = W - 2 * M; let y = M;
+  const blauw = [31, 58, 95];
+  const ruimte = h => { if (y + h > H - 18) { doc.addPage(); y = M; } };
+  const tekst = (t, opt = {}) => {
+    doc.setFont("helvetica", opt.b ? "bold" : "normal"); doc.setFontSize(opt.s || 10); doc.setTextColor(...(opt.c || [20, 20, 20]));
+    const lijnen = doc.splitTextToSize(String(t || ""), opt.w || BR); const lh = (opt.s || 10) * 0.42;
+    for (const l of lijnen) { ruimte(lh); doc.text(l, opt.x || M, y + lh * 0.8); y += lh; }
+  };
+  const kop = t => { y += 3; ruimte(26); doc.setFillColor(...blauw); doc.rect(M, y, BR, 7, "F"); doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(t, M + 2.5, y + 4.9); y += 10; };
+  const veld = (lab, val, x, w) => { if (!lab) return; doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(110); doc.text(lab, x, y); doc.setFontSize(10); doc.setTextColor(20); doc.text(doc.splitTextToSize(String(val || "–"), w - 3)[0], x, y + 4.5); };
+
+  // Logo + titel
+  if (s.logo) { const im = await laadImg(s.logo); if (im) { const h = 16, w = Math.min(60, h * im.width / im.height); doc.addImage(s.logo, W - M - w, y, w, h); } }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(...blauw);
+  doc.text("Proces-verbaal van", M, y + 7); doc.text((f.soort === "definitieve" ? "definitieve" : "voorlopige") + " oplevering", M, y + 14.5); y += 22;
+  if (concept) { doc.setTextColor(200, 40, 40); doc.setFontSize(11); doc.text("CONCEPT – NIET ONDERTEKEND", M, y); y += 6; }
+
+  kop("Algemene gegevens");
+  const kol = BR / 3, rij = (arr) => { ruimte(11); arr.forEach((a, i) => veld(a[0], a[1], M + i * kol, kol)); y += 11; };
+  rij([["Project", f.project], ["Lot", f.lot], ["Datum en uur", datumBE(f.datum) + (f.uur ? " om " + f.uur : "")]]);
+  rij([["Adres", f.adres], ["Koper(s)", f.koper1 + (f.koper2 ? " & " + f.koper2 : "")], ["Aannemer / promotor", f.firma]]);
+  rij([["Vertegenwoordigd door", f.vertegenwoordiger], ["Architect", f.architect], ["Andere aanwezigen", f.aanwezigen]]);
+
+  kop("Meterstanden en sleutels");
+  rij([["Elektriciteit dag (kWh)", f.mElekDag], ["Elektriciteit nacht (kWh)", f.mElekNacht], ["Water (m³)", f.mWater]]);
+  rij([["Gas / andere", f.mGas], ["Sleutels / badges", f.sleutels], ["", ""]]);
+
+  kop("Opmerkingen (" + pv.items.length + ")");
+  if (!pv.items.length) tekst("Geen opmerkingen.");
+  const wieT = { aannemer: "Te herstellen door aannemer", koper: "Ten laste van koper", info: "Ter info / vaststelling" };
+  for (const [i, it] of pv.items.entries()) {
+    ruimte(14);
+    doc.setDrawColor(210); doc.line(M, y, M + BR, y); y += 1.5;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...blauw);
+    doc.text(`${i + 1}. ${it.lokaal || "—"}`, M, y + 3.6);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(wieT[it.wie] || "", M + BR, y + 3.6, { align: "right" });
+    y += 5;
+    tekst(it.tekst || "(geen omschrijving)", { x: M + 5, w: BR - 5 });
+    const fotos = it.fotos || [];
+    if (fotos.length) {
+      y += 1.5; const gap = 4; let x = M + 5, rh = 0;
+      for (const ft of fotos) {
+        const fh = Math.min(40, 52 * ft.h / ft.w), w2 = fh * ft.w / ft.h;
+        if (x + w2 > M + BR) { x = M + 5; y += rh + gap; rh = 0; }
+        if (y + fh > H - 18) { doc.addPage(); y = M; x = M + 5; rh = 0; }
+        doc.addImage(ft.src, "JPEG", x, y, w2, fh, undefined, "FAST"); x += w2 + gap; rh = Math.max(rh, fh);
+      }
+      y += rh + 1;
+    }
+    y += 2;
+  }
+
+  kop("Algemene opmerkingen en besluit");
+  if (f.algemeen.trim()) tekst(f.algemeen);
+  const besl = { met: "De oplevering wordt aanvaard met de hierboven vermelde opmerkingen.", zonder: "De oplevering wordt aanvaard zonder opmerkingen.", geweigerd: "De oplevering wordt geweigerd." }[f.besluit];
+  y += 1; tekst(besl, { b: true });
+  if (f.besluit === "geweigerd" && f.reden.trim()) tekst("Reden: " + f.reden);
+  if (f.termijn.trim() && f.besluit !== "zonder") tekst("Termijn herstel: " + f.termijn);
+  y += 2; tekst(s.clausule, { s: 9, c: [60, 60, 60] });
+
+  kop("Handtekeningen");
+  tekst(`Opgemaakt te ${f.adres || f.project}, op ${datumBE(f.datum)}${f.uur ? " om " + f.uur : ""}, in evenveel exemplaren als er partijen zijn.`, { s: 9 });
+  y += 2;
+  const ond = ondertekenaars(); const bw = (BR - 6) / 2;
+  for (let i = 0; i < ond.length; i += 2) {
+    ruimte(48);
+    for (let j = 0; j < 2 && i + j < ond.length; j++) {
+      const o = ond[i + j], x = M + j * (bw + 6);
+      doc.setDrawColor(200); doc.roundedRect(x, y, bw, 44, 2, 2);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...blauw); doc.text(o.rol, x + 3, y + 5);
+      doc.setFont("helvetica", "normal"); doc.setTextColor(40); doc.text(doc.splitTextToSize(o.naam || "", bw - 6)[0] || "", x + 3, y + 9.5);
+      if (pv.sig[o.k]) { const ip = doc.getImageProperties(pv.sig[o.k]); let sw = bw - 6, sh = sw * ip.height / ip.width; if (sh > 27) { sh = 27; sw = sh * ip.width / ip.height; } doc.addImage(pv.sig[o.k], "PNG", x + 3, y + 11 + (27 - sh) / 2, sw, sh); }
+      const t = pv.sigTijd && pv.sigTijd[o.k];
+      if (t && pv.sig[o.k]) { doc.setFontSize(7); doc.setTextColor(130); doc.text("Getekend op iPad: " + new Date(t).toLocaleString("nl-BE"), x + 3, y + 42); }
+    }
+    y += 48;
+  }
+
+  // voettekst
+  const n = doc.getNumberOfPages();
+  for (let p = 1; p <= n; p++) {
+    doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(130);
+    doc.text(`PV ${f.soort} oplevering · ${f.project} · lot ${f.lot}`, M, H - 9);
+    doc.text(`Pagina ${p}/${n}`, W - M, H - 9, { align: "right" });
+    if (!concept && p < n) { doc.text("Paraaf koper: ________     Paraaf aannemer: ________", W - M, H - 13, { align: "right" }); }
+  }
+  doc.setProperties({ title: bestandsnaam().replace(/\.pdf$/, ""), subject: "Proces-verbaal van oplevering", creator: "PV Oplevering (iPad)" });
+  return doc.output("blob");
+}
+
+let laatstePdf = null;
+async function deel(file) {
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: file.name }); return true; }
+    catch (e) { if (e.name === "AbortError") return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast("PDF gedownload – bewaar via Bestanden in iCloud Drive"); return true;
+}
+$("#btnVoorbeeld").onclick = async () => {
+  const w = window.open("", "_blank");
+  const blob = await maakPdf(!(pv.vergrendeld && ondertekenaars().every(o => pv.sig[o.k])));
+  const url = URL.createObjectURL(blob); if (w) w.location = url; else location.href = url;
+};
+$("#btnPdf").onclick = async () => {
+  $("#btnPdf").disabled = true; $("#btnPdf").textContent = "PDF wordt gemaakt…";
+  try {
+    const blob = await maakPdf(false);
+    laatstePdf = new File([blob], bestandsnaam(), { type: "application/pdf" });
+    pv.pdfs.push({ naam: laatstePdf.name, op: new Date().toISOString() }); bewaar(true);
+    $("#pdfNaam").textContent = laatstePdf.name + " (" + Math.round(blob.size / 1024) + " kB)";
+    $("#dlgPdf").showModal();
+  } catch (e) { alert("PDF mislukt: " + e.message); }
+  updPdfKnop();
+};
+$("#pdfDeel").onclick = async () => { if (await deel(laatstePdf)) { $("#dlgPdf").close(); toast("Klaar ✓"); } };
+$("#pdfOpen").onclick = () => { window.open(URL.createObjectURL(laatstePdf), "_blank"); };
+$("#pdfSluit").onclick = () => $("#dlgPdf").close();
+
+/* ---------------- Instellingen ---------------- */
+let instLogo = "";
+$("#btnInstellingen").onclick = () => {
+  const s = inst(); $("#iFirma").value = s.firma; $("#iVert").value = s.vertegenwoordiger; $("#iProject").value = s.project; $("#iAdres").value = s.adres;
+  $("#iLokalen").value = s.lokalen; $("#iClausule").value = s.clausule; instLogo = s.logo; $("#iLogoPrev").src = s.logo || ""; $("#dlgInst").showModal();
+};
+$("#iLogo").onchange = async e => { if (e.target.files[0]) { const r = await verklein(e.target.files[0], 600, 0.85); instLogo = r.src; $("#iLogoPrev").src = instLogo; } };
+$("#iLogoWeg").onclick = () => { instLogo = ""; $("#iLogoPrev").src = ""; };
+$("#iAnnuleer").onclick = () => $("#dlgInst").close();
+$("#iBewaar").onclick = () => {
+  bewaarInst({ firma: $("#iFirma").value, vertegenwoordiger: $("#iVert").value, project: $("#iProject").value, adres: $("#iAdres").value, logo: instLogo,
+    lokalen: $("#iLokalen").value || STD_LOKALEN.join("\n"), clausule: $("#iClausule").value || STD_CLAUSULE });
+  $("#dlgInst").close(); if (pv) vulLokalen(); toast("Instellingen bewaard");
+};
+
+$("#btnNieuw").onclick = async () => { const p = nieuwPv(); await DB.zet(p); openPv(p); };
+$("#btnDossiers").onclick = () => { if (pv) bewaar(true); toonLijst(); };
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+toonLijst();
+</script>
+</body>
+</html>
